@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Responsive Snake Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        #gameContainer {
+            position: relative;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border: 3px solid #00ff00;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0,255,0,0.3);
+            background-color: #000;
+        }
+
+        #controls {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        #restartButton {
+            display: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00ff00 0%, #00cc00 100%);
+            color: black;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,255,0,0.4);
+            transition: transform 0.2s;
+        }
+
+        #restartButton:hover {
+            transform: scale(1.05);
+        }
+
+        #restartButton:active {
+            transform: scale(0.95);
+        }
+
+        #mobileInstructions {
+            display: none;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 2px solid #00ff00;
+            max-width: 400px;
+        }
+
+        #mobileInstructions.show {
+            display: block;
+        }
+
+        #mobileInstructions h3 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        #mobileInstructions p {
+            margin: 8px 0;
+            line-height: 1.5;
+        }
+
+        .swipe-icon {
+            font-size: 1.5rem;
+            margin: 0 5px;
+        }
+
+        #desktopInstructions {
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 2px solid #00ff00;
+            max-width: 400px;
+        }
+
+        #desktopInstructions h3 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        #scoreDisplay {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 10px;
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0,255,0,0.5);
+        }
+
+        #gameOver {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #ff0000;
+            text-align: center;
+            z-index: 10;
+        }
+
+        #gameOver.show {
+            display: block;
+        }
+
+        #gameOver h2 {
+            color: #ff0000;
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        #gameOver p {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            #mobileInstructions {
+                font-size: 0.9rem;
+            }
+
+            #desktopInstructions {
+                display: none;
+            }
+        }
+
+        @media (min-width: 601px) {
+            #mobileInstructions {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🐍 Snake Game</h1>
+    
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="gameOver">
+            <h2>Game Over!</h2>
+            <p id="finalScore"></p>
+        </div>
+    </div>
+
+    <div id="scoreDisplay">Score: 0</div>
+
+    <div id="controls">
+        <button id="restartButton" onclick="restartGame()">🔄 Restart Game</button>
+    </div>
+
+    <div id="mobileInstructions">
+        <h3>📱 Mobile Controls</h3>
+        <p><span class="swipe-icon">⬆️</span> Swipe UP to move up</p>
+        <p><span class="swipe-icon">⬇️</span> Swipe DOWN to move down</p>
+        <p><span class="swipe-icon">⬅️</span> Swipe LEFT to move left</p>
+        <p><span class="swipe-icon">➡️</span> Swipe RIGHT to move right</p>
+        <p style="margin-top: 15px; color: #ffff00;">🎯 Eat the red food to grow!</p>
+    </div>
+
+    <div id="desktopInstructions">
+        <h3>⌨️ Keyboard Controls</h3>
+        <p>Use Arrow Keys to control the snake</p>
+        <p style="margin-top: 10px; color: #ffff00;">🎯 Eat the red food to grow!</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const restartButton = document.getElementById("restartButton");
+        const scoreDisplay = document.getElementById("scoreDisplay");
+        const gameOverDiv = document.getElementById("gameOver");
+        const finalScoreDisplay = document.getElementById("finalScore");
+        const mobileInstructions = document.getElementById("mobileInstructions");
+
+        let box = 20;
+        let snake = [{ x: 100, y: 100 }];
+        let food = { x: 200, y: 200 };
+        let direction = "RIGHT";
+        let score = 0;
+        let gameRunning = true;
+        let speed = 150;
+
+        // Detect mobile device
+        function isMobile() {
+            return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth <= 600;
+        }
+
+        // Show mobile instructions on mobile devices
+        if (isMobile()) {
+            mobileInstructions.classList.add('show');
+        }
+
+        // Resize canvas dynamically
+        function resizeCanvas() {
+            let containerWidth = document.getElementById('gameContainer').offsetWidth;
+            let size = Math.min(containerWidth, 500);
+            
+            // Make it square and divisible by box size
+            size = Math.floor(size / box) * box;
+            
+            canvas.width = size;
+            canvas.height = size;
+            
+            // Reposition food and snake if they're out of bounds
+            if (food.x >= canvas.width) food.x = randomPosition();
+            if (food.y >= canvas.height) food.y = randomPosition();
+        }
+
+        resizeCanvas();
+        window.addEventListener("resize", resizeCanvas);
+
+        // Handle keyboard input
+        document.addEventListener("keydown", event => {
+            if (event.key === "ArrowUp" && direction !== "DOWN") {
+                direction = "UP";
+                event.preventDefault();
+            }
+            if (event.key === "ArrowDown" && direction !== "UP") {
+                direction = "DOWN";
+                event.preventDefault();
+            }
+            if (event.key === "ArrowLeft" && direction !== "RIGHT") {
+                direction = "LEFT";
+                event.preventDefault();
+            }
+            if (event.key === "ArrowRight" && direction !== "LEFT") {
+                direction = "RIGHT";
+                event.preventDefault();
+            }
+        });
+
+        // Mobile touch controls with swipe detection
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchEndX = 0;
+        let touchEndY = 0;
+
+        const minSwipeDistance = 30;
+
+        canvas.addEventListener("touchstart", e => {
+            e.preventDefault();
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: false });
+
+        canvas.addEventListener("touchend", e => {
+            e.preventDefault();
+            touchEndX = e.changedTouches[0].screenX;
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, { passive: false });
+
+        function handleSwipe() {
+            let dx = touchEndX - touchStartX;
+            let dy = touchEndY - touchStartY;
+            
+            // Check if swipe is long enough
+            if (Math.abs(dx) < minSwipeDistance && Math.abs(dy) < minSwipeDistance) {
+                return;
+            }
+
+            if (Math.abs(dx) > Math.abs(dy)) {
+                // Horizontal swipe
+                if (dx > 0 && direction !== "LEFT") {
+                    direction = "RIGHT";
+                } else if (dx < 0 && direction !== "RIGHT") {
+                    direction = "LEFT";
+                }
+            } else {
+                // Vertical swipe
+                if (dy > 0 && direction !== "UP") {
+                    direction = "DOWN";
+                } else if (dy < 0 && direction !== "DOWN") {
+                    direction = "UP";
+                }
+            }
+        }
+
+        // Generate random food position
+        function randomPosition() {
+            return Math.floor(Math.random() * (canvas.width / box)) * box;
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            let head = { ...snake[0] };
+            if (direction === "UP") head.y -= box;
+            if (direction === "DOWN") head.y += box;
+            if (direction === "LEFT") head.x -= box;
+            if (direction === "RIGHT") head.x += box;
+
+            // Check collisions
+            if (
+                head.x < 0 || head.y < 0 || 
+                head.x >= canvas.width || head.y >= canvas.height ||
+                snake.some(segment => segment.x === head.x && segment.y === head.y)
+            ) {
+                gameRunning = false;
+                gameOverDiv.classList.add('show');
+                finalScoreDisplay.textContent = `Final Score: ${score}`;
+                restartButton.style.display = "inline-block";
+                return;
+            }
+
+            // Add new head
+            snake.unshift(head);
+
+            // Check if food is eaten
+            if (head.x === food.x && head.y === food.y) {
+                score++;
+                scoreDisplay.textContent = `Score: ${score}`;
+                food = { x: randomPosition(), y: randomPosition() };
+            } else {
+                snake.pop();
+            }
+
+            drawGame();
+            setTimeout(() => requestAnimationFrame(gameLoop), speed);
+        }
+
+        // Draw game elements
+        function drawGame() {
+            // Clear canvas
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw snake
+            snake.forEach((segment, index) => {
+                ctx.fillStyle = index === 0 ? "#00ff00" : "#00cc00";
+                ctx.fillRect(segment.x, segment.y, box, box);
+                ctx.strokeStyle = "#003300";
+                ctx.strokeRect(segment.x, segment.y, box, box);
+            });
+
+            // Draw food
+            ctx.fillStyle = "#ff0000";
+            ctx.fillRect(food.x, food.y, box, box);
+            ctx.strokeStyle = "#990000";
+            ctx.strokeRect(food.x, food.y, box, box);
+        }
+
+        // Restart game function
+        function restartGame() {
+            snake = [{ x: 100, y: 100 }];
+            direction = "RIGHT";
+            food = { x: randomPosition(), y: randomPosition() };
+            score = 0;
+            gameRunning = true;
+            scoreDisplay.textContent = "Score: 0";
+            restartButton.style.display = "none";
+            gameOverDiv.classList.remove('show');
+            gameLoop();
+        }
+
+        // Start the game
+        gameLoop();
+    </script>
+</body>
+</html>
